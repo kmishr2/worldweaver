@@ -165,12 +165,20 @@ The first AI milestone should be a simple RAG pipeline. Once retrieval and citat
 
 ## First Implementation Milestone
 
-The first coding milestone should create:
+The first coding milestone created:
 
 - a frontend shell
 - a backend shell
-- SQLite models for worlds and lore entries
+- SQLite persistence for worlds and lore entries
 - basic create/read flows
 
-No AI should be added until basic lore storage works. This keeps the foundation easy to debug.
+No AI was added in this milestone. This keeps the foundation easy to debug.
 
+## Current Backend Modules
+
+- `app/main.py`: FastAPI app, route definitions, startup setup.
+- `app/database.py`: SQLite connection and table creation.
+- `app/schemas.py`: Pydantic request and response models.
+- `app/repositories.py`: database operations for worlds and lore entries.
+
+This separation matters because AI workflows will later call the same repository functions when they need saved lore.

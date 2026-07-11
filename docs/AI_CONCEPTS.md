@@ -178,3 +178,21 @@ AI features depend on reliable app data. Before RAG can work, we need:
 
 That is why the first coding milestone is normal CRUD before embeddings or LLM calls.
 
+## CRUD
+
+CRUD means:
+
+- create
+- read
+- update
+- delete
+
+WorldWeaver starts with create/read behavior for worlds and lore entries.
+
+This is not an AI concept, but it is essential for AI apps. RAG can only retrieve useful information if the underlying app stores clean, consistent source data.
+
+## Source Of Truth
+
+A source of truth is the main place where trusted data lives.
+
+In WorldWeaver, SQLite is the source of truth for worlds and lore entries. The future vector database will not replace SQLite. It will store searchable representations of the lore, while SQLite keeps the actual canonical text.

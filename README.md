@@ -86,15 +86,28 @@ curl http://127.0.0.1:8000/health
 
 ## Build Plan
 
-1. Product scope and architecture docs.
-2. App skeleton.
-3. Basic lore CRUD without AI.
+1. Product scope and architecture docs. Done.
+2. App skeleton. Done.
+3. Basic lore CRUD without AI. In progress.
 4. Embeddings and vector search.
 5. RAG question answering.
 6. Structured lore extraction.
 7. Canon contradiction checker.
 8. Scene generator.
 9. Demo world, README polish, and resume writeup.
+
+## Current API Surface
+
+The backend currently supports:
+
+- `GET /health`
+- `POST /worlds`
+- `GET /worlds`
+- `GET /worlds/{world_id}`
+- `POST /worlds/{world_id}/lore-entries`
+- `GET /worlds/{world_id}/lore-entries`
+
+These endpoints are intentionally non-AI. They create the source-of-truth data that later AI features will retrieve from.
 
 ## Resume Pitch
 
