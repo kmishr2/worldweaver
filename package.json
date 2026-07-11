@@ -1,0 +1,13 @@
+{
+  "name": "worldweaver",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AI-assisted world-building app for canon-aware fictional universes.",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "cd backend && uvicorn app.main:app --reload",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "test:backend": "cd backend && pytest"
+  }
+}
+

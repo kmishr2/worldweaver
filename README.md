@@ -1,0 +1,101 @@
+# WorldWeaver
+
+WorldWeaver is an AI-assisted world-building app for writers, game masters, and creators. It helps users build fictional universes, remember established lore, generate canon-aware scenes, and detect contradictions before they become hard to fix.
+
+The project is designed with two goals:
+
+- Learn practical AI application development: RAG, embeddings, vector search, structured extraction, and agent-style workflows.
+- Produce a resume-ready project with a clear product story and a demoable interface.
+
+## Problem
+
+Creative worlds become difficult to manage as they grow. A writer may define characters, locations, rules, factions, timelines, and events across many notes. Later, when writing a new scene, it is easy to forget a rule, contradict a character's history, or reuse inconsistent names.
+
+WorldWeaver acts as a memory layer for a fictional universe.
+
+## MVP
+
+The first version focuses on a single-user local app with these features:
+
+1. Create a world.
+2. Add lore entries such as characters, places, factions, rules, events, and scenes.
+3. Search lore semantically using embeddings and vector search.
+4. Ask questions about the world with source-grounded answers.
+5. Generate new scene ideas using retrieved canon.
+6. Check proposed lore for possible contradictions.
+7. Show citations for the lore used by each AI answer.
+
+## What This Teaches
+
+WorldWeaver is intentionally built around important AI engineering patterns:
+
+- **Embeddings**: convert lore into vectors so related ideas can be found by meaning, not just keywords.
+- **Vector database**: store and search lore chunks efficiently.
+- **RAG**: retrieve relevant canon before generating answers.
+- **Structured extraction**: turn free-form prose into entities like characters, locations, factions, and events.
+- **Grounded generation**: generate scenes while referencing retrieved lore.
+- **Contradiction checks**: compare new writing against existing canon.
+- **Evaluation**: test whether retrieval and canon checks are working reliably.
+
+## Tech Direction
+
+The initial stack is:
+
+- Frontend: Next.js + TypeScript
+- Backend: FastAPI + Python
+- App database: SQLite for the MVP
+- Vector search: local Qdrant or Chroma
+- AI provider: OpenAI-compatible chat and embedding models
+
+This may change as the project evolves, but the architecture will stay centered on retrieval, citations, and structured lore memory.
+
+## Project Layout
+
+```text
+worldweaver/
+  frontend/          Next.js user interface
+  backend/           FastAPI API and future AI workflows
+  docs/              project scope, architecture, and learning notes
+```
+
+## Local Development
+
+Install frontend dependencies:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Install backend dependencies:
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+The backend starts with a simple health endpoint:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
+## Build Plan
+
+1. Product scope and architecture docs.
+2. App skeleton.
+3. Basic lore CRUD without AI.
+4. Embeddings and vector search.
+5. RAG question answering.
+6. Structured lore extraction.
+7. Canon contradiction checker.
+8. Scene generator.
+9. Demo world, README polish, and resume writeup.
+
+## Resume Pitch
+
+Built WorldWeaver, an AI world-building system that uses RAG, vector search, structured lore extraction, and contradiction detection to generate canon-consistent fictional universes with cited source grounding.

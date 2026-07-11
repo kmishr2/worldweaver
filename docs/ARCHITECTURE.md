@@ -1,0 +1,176 @@
+# Architecture
+
+## High-Level Shape
+
+WorldWeaver is split into four layers:
+
+1. User interface
+2. API/backend
+3. storage layer
+4. AI layer
+
+The important design principle is separation: normal app behavior should work without AI first. AI features are then added on top of reliable data storage and retrieval.
+
+## Proposed Stack
+
+### Frontend
+
+- Next.js
+- TypeScript
+- React
+- A focused UI for worlds, lore entries, chat, and canon checks
+
+### Backend
+
+- FastAPI
+- Python
+- REST endpoints for app actions
+- AI orchestration code for retrieval, generation, extraction, and checks
+
+### App Database
+
+- SQLite for the MVP
+
+SQLite is enough for local development and keeps the first version simple. If the project later needs auth, multi-user support, or deployment at scale, Postgres is the natural upgrade.
+
+### Vector Store
+
+Initial options:
+
+- Chroma for simplest local setup
+- Qdrant for a more production-like vector database
+
+The vector store contains embeddings for lore chunks and possibly extracted entities.
+
+## Core Data Flow
+
+### Adding Lore
+
+1. User creates or edits a lore entry.
+2. Backend stores the raw lore entry in SQLite.
+3. Backend chunks the text.
+4. Backend creates embeddings for each chunk.
+5. Backend stores chunk vectors in the vector store.
+6. Optional later step: AI extracts structured entities and relationships.
+
+### Asking A Question
+
+1. User asks a question about a world.
+2. Backend embeds the question.
+3. Vector store retrieves relevant lore chunks.
+4. Backend sends the question and retrieved context to the LLM.
+5. LLM answers with citations.
+6. Backend returns answer, citations, and retrieval metadata.
+
+### Checking Canon
+
+1. User submits a draft scene or new lore.
+2. Backend retrieves relevant existing lore.
+3. LLM compares the draft against retrieved canon.
+4. Backend returns possible contradictions with severity and citations.
+
+### Generating A Scene
+
+1. User provides a creative prompt.
+2. Backend retrieves relevant canon.
+3. LLM generates a scene or outline.
+4. LLM cites the lore it used.
+5. Backend returns the generated text and source references.
+
+## Initial Data Model
+
+### World
+
+- id
+- name
+- genre
+- premise
+- tone
+- created_at
+- updated_at
+
+### LoreEntry
+
+- id
+- world_id
+- title
+- type
+- body
+- tags
+- importance
+- status
+- created_at
+- updated_at
+
+### LoreChunk
+
+- id
+- world_id
+- lore_entry_id
+- chunk_index
+- text
+- token_count
+- vector_id
+- created_at
+
+### Entity
+
+- id
+- world_id
+- name
+- type
+- description
+- source_lore_entry_id
+- created_at
+
+### Relationship
+
+- id
+- world_id
+- source_entity_id
+- target_entity_id
+- relationship_type
+- description
+- source_lore_entry_id
+
+## AI Concepts Mapped To Product Features
+
+| Product feature | AI concept |
+| --- | --- |
+| Semantic lore search | embeddings and vector search |
+| Cited Q&A | RAG |
+| Scene generation | grounded generation |
+| Entity extraction | structured outputs |
+| Canon checker | retrieval + reasoning |
+| Related lore suggestions | similarity search |
+| Demo evaluation set | AI evaluation |
+
+## Design Choices
+
+### Why store raw lore in SQLite?
+
+The vector database is for semantic search, not as the source of truth. SQLite keeps the canonical app data simple, inspectable, and easy to back up.
+
+### Why use chunks?
+
+Long lore entries may contain multiple concepts. Chunking allows retrieval to find the relevant section instead of returning a whole long entry every time.
+
+### Why citations?
+
+Citations make the AI behavior explainable. They also make the project more credible in a resume or interview because the app is not just generating text blindly.
+
+### Why start without agents?
+
+The first AI milestone should be a simple RAG pipeline. Once retrieval and citations work, agent-style workflows can be added for multi-step tasks like "extract entities, update graph, then check contradictions."
+
+## First Implementation Milestone
+
+The first coding milestone should create:
+
+- a frontend shell
+- a backend shell
+- SQLite models for worlds and lore entries
+- basic create/read flows
+
+No AI should be added until basic lore storage works. This keeps the foundation easy to debug.
+
