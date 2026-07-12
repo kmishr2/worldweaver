@@ -84,20 +84,39 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Optional OpenAI-backed answers:
+Optional local LLM answers with Ollama:
 
 ```bash
 cd backend
 cp .env.example .env
 ```
 
-Set `OPENAI_API_KEY` in `.env`, then run the API:
+The default `.env.example` uses Ollama:
+
+```bash
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=llama3.1
+EMBEDDING_PROVIDER=ollama
+OLLAMA_EMBEDDING_MODEL=nomic-embed-text
+```
+
+Install Ollama, then pull the local generation and embedding models once:
+
+```bash
+ollama pull llama3.1
+ollama pull nomic-embed-text
+```
+
+Make sure Ollama is running, then run the API:
 
 ```bash
 .venv/bin/uvicorn app.main:app --log-level debug
 ```
 
-If `OPENAI_API_KEY` is not set, `/ask` still works using the local fallback answer formatter.
+If Ollama is not running, `/ask` still works using local fallback behavior. To use OpenAI for answer generation instead, set `LLM_PROVIDER=openai` and `OPENAI_API_KEY` in `.env`.
+
+After changing `EMBEDDING_PROVIDER` or `OLLAMA_EMBEDDING_MODEL`, call `/worlds/{world_id}/reindex` so saved lore chunks are rebuilt with the current embedding model.
 
 The backend starts with a simple health endpoint:
 
@@ -131,9 +150,9 @@ The backend currently supports:
 - `POST /worlds/{world_id}/search`
 - `POST /worlds/{world_id}/ask`
 
-The lore endpoints create the source-of-truth data that later AI features will retrieve from. Search uses local deterministic embeddings for now, so the retrieval pipeline can be tested before adding an external AI provider.
+The lore endpoints create the source-of-truth data that later AI features will retrieve from. Search can use local deterministic embeddings or Ollama embeddings, depending on `EMBEDDING_PROVIDER`.
 
-The ask endpoint is the first RAG workflow. It retrieves relevant chunks and returns citations. If `OPENAI_API_KEY` is set, it calls OpenAI's Responses API to generate the answer from retrieved lore. If not, it falls back to a local formatter.
+The ask endpoint is the first RAG workflow. It retrieves relevant chunks and returns citations. With `LLM_PROVIDER=ollama`, it sends the retrieved lore to a local Ollama model. With `LLM_PROVIDER=openai`, it calls OpenAI's Responses API. If the configured model provider is unavailable, it falls back to a local formatter. With `EMBEDDING_PROVIDER=ollama`, retrieval vectors also come from a local Ollama embedding model.
 
 The frontend currently provides a basic workspace for creating worlds and lore entries against those endpoints.
 

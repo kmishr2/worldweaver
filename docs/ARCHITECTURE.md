@@ -49,19 +49,20 @@ The vector store contains embeddings for lore chunks and possibly extracted enti
 1. User creates or edits a lore entry.
 2. Backend stores the raw lore entry in SQLite.
 3. Backend chunks the text.
-4. Backend creates local embeddings for each chunk.
-5. Backend stores chunk vectors in SQLite as a temporary local vector store.
+4. Backend creates embeddings for each chunk using the configured embedding provider.
+5. Backend stores chunk vectors, embedding provider, and embedding model in SQLite as a temporary local vector store.
 6. Optional later step: AI extracts structured entities and relationships.
 
 ### Asking A Question
 
 1. User asks a question about a world.
-2. Backend embeds the question.
+2. Backend embeds the question using the configured embedding provider.
 3. Local vector search retrieves relevant lore chunks.
 4. Backend builds citations from retrieved chunks.
-5. If `OPENAI_API_KEY` is configured, Backend sends the question and retrieved context to OpenAI's Responses API.
-6. If no API key is configured, Backend uses a local fallback formatter.
-7. Backend returns answer, citations, answer source, and retrieval metadata.
+5. If `LLM_PROVIDER=ollama`, Backend sends the question and retrieved context to the local Ollama server.
+6. If `LLM_PROVIDER=openai`, Backend sends the question and retrieved context to OpenAI's Responses API.
+7. If the configured model provider is unavailable, Backend uses a local fallback formatter.
+8. Backend returns answer, citations, answer source, and retrieval metadata.
 
 ### Checking Canon
 
@@ -181,17 +182,18 @@ No AI was added in this milestone. This keeps the foundation easy to debug.
 - `app/database.py`: SQLite connection and table creation.
 - `app/schemas.py`: Pydantic request and response models.
 - `app/repositories.py`: database operations for worlds and lore entries.
-- `app/text_processing.py`: chunking, local embeddings, and vector similarity.
+- `app/text_processing.py`: chunking, local hash embeddings, and vector similarity.
+- `app/embeddings.py`: provider-based embedding generation through local hash vectors or Ollama.
 - `app/answering.py`: RAG orchestration for question answering.
-- `app/llm.py`: optional OpenAI Responses API client.
+- `app/llm.py`: optional Ollama and OpenAI generation clients.
 
 This separation matters because AI workflows will later call the same repository functions when they need saved lore.
 
 ## Current Retrieval Approach
 
-WorldWeaver currently uses a simple local embedding implementation. It hashes tokens into a fixed-size vector and compares vectors with cosine similarity.
+WorldWeaver can use either a simple local embedding implementation or Ollama embeddings. The local implementation hashes tokens into a fixed-size vector and compares vectors with cosine similarity.
 
-This is not as semantically powerful as a real embedding model. It is intentionally simple so the project can teach the retrieval pipeline first:
+The local hash version is not as semantically powerful as a real embedding model. It is intentionally simple so the project can teach the retrieval pipeline first:
 
 1. chunk source text
 2. embed each chunk
@@ -200,7 +202,7 @@ This is not as semantically powerful as a real embedding model. It is intentiona
 5. compare vectors
 6. return the most relevant chunks
 
-Later, `create_local_embedding` can be replaced with an external embedding model while keeping the rest of the search flow mostly intact.
+With `EMBEDDING_PROVIDER=ollama`, WorldWeaver sends text to Ollama's local embedding endpoint and stores the returned vector with the chunk. Chunks also store `embedding_provider` and `embedding_model`, so search only compares vectors from the same vector space.
 
 ## Current Ask Flow
 
@@ -209,7 +211,27 @@ Later, `create_local_embedding` can be replaced with an external embedding model
 1. receive a question
 2. retrieve relevant lore chunks
 3. create citations from the retrieved chunks
-4. generate an answer with OpenAI if configured
+4. generate an answer with Ollama or OpenAI if configured
 5. otherwise return a local fallback answer
 
 The endpoint remains testable without network calls because the local fallback path is always available.
+
+## Local LLM Provider
+
+WorldWeaver uses `LLM_PROVIDER` to decide which generator handles retrieved context:
+
+- `ollama`: call a local Ollama model, currently defaulting to `llama3.1`.
+- `openai`: call OpenAI's Responses API.
+- `local`: skip LLM calls and use the deterministic fallback formatter.
+
+This provider switch is intentionally small. The RAG pipeline stays the same:
+retrieve saved lore first, build citations, then ask the selected model to answer
+only from that retrieved context.
+
+WorldWeaver uses `EMBEDDING_PROVIDER` to decide how retrieval vectors are created:
+
+- `ollama`: call a local Ollama embedding model, currently defaulting to `nomic-embed-text`.
+- `local`: use the deterministic local hash embedding function.
+
+After changing embedding providers or models, existing lore should be reindexed
+so stored chunk vectors and query vectors come from the same model.

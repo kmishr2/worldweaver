@@ -33,6 +33,7 @@ def _create_world_with_lore(client: TestClient) -> int:
 
 def test_ask_returns_local_fallback_answer_with_citations(monkeypatch) -> None:
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "local")
 
     with TestClient(app) as client:
         world_id = _create_world_with_lore(client)
@@ -87,17 +88,18 @@ def test_ask_requires_existing_world() -> None:
 
 
 def test_ask_uses_llm_answer_when_available(monkeypatch) -> None:
-    def fake_generate_openai_answer(question, citations):
+    def fake_generate_llm_answer(question, citations):
         assert question == "Who is heir to the moon throne?"
         assert citations[0].lore_entry_title == "Mira Valen"
         return GeneratedAnswer(
             text="Mira Valen is the heir to the Moon Throne.",
             model="test-model",
+            provider="ollama",
         )
 
     monkeypatch.setattr(
-        "app.answering.generate_openai_answer",
-        fake_generate_openai_answer,
+        "app.answering.generate_llm_answer",
+        fake_generate_llm_answer,
     )
 
     with TestClient(app) as client:
@@ -110,5 +112,5 @@ def test_ask_uses_llm_answer_when_available(monkeypatch) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["answer"] == "Mira Valen is the heir to the Moon Throne."
-    assert body["answer_source"] == "openai"
+    assert body["answer_source"] == "ollama"
     assert body["model"] == "test-model"

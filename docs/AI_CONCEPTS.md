@@ -117,13 +117,41 @@ In WorldWeaver:
 
 RAG is important because it grounds the LLM in the user's saved world instead of relying only on the model's general knowledge.
 
-WorldWeaver now has a basic RAG endpoint. The `/ask` endpoint retrieves relevant chunks and returns citations. If `OPENAI_API_KEY` is configured, an LLM uses those chunks to produce the answer. If not, the app uses a local fallback formatter.
+WorldWeaver now has a basic RAG endpoint. The `/ask` endpoint retrieves relevant chunks and returns citations. If an LLM provider is configured, the model uses those chunks to produce the answer. If the provider is unavailable, the app uses a local fallback formatter.
+
+## Ollama
+
+Ollama is a local model runner. It lets your computer host an LLM behind a local HTTP API, usually at:
+
+```text
+http://127.0.0.1:11434
+```
+
+In WorldWeaver, Ollama can be used for answer generation and embeddings. It is
+not the source of truth for saved lore. SQLite still stores the world and lore
+text.
+
+The answer-generation flow is:
+
+1. WorldWeaver searches saved lore.
+2. WorldWeaver builds a prompt from the question and retrieved citations.
+3. Ollama generates an answer using that prompt.
+4. WorldWeaver returns the answer with citations.
+
+The embedding flow is:
+
+1. WorldWeaver sends lore text or a user question to Ollama's embedding endpoint.
+2. Ollama returns a vector.
+3. WorldWeaver stores lore chunk vectors in SQLite.
+4. WorldWeaver compares the question vector against saved lore chunk vectors.
+
+This is useful for learning because you can practice real LLM integration without paying API costs. The tradeoff is that local models are usually slower and less capable than strong hosted models, depending on your machine.
 
 ## Fallback
 
 A fallback is the backup path used when the preferred path is unavailable.
 
-In WorldWeaver, OpenAI-backed answers are the preferred path when an API key is configured. The local formatter is the fallback. This keeps development cheap and reliable while still allowing real LLM behavior when credentials are present.
+In WorldWeaver, Ollama or OpenAI can generate answers when configured. The local formatter is the fallback. This keeps development cheap and reliable while still allowing real LLM behavior when a provider is available.
 
 ## Citation
 
@@ -214,3 +242,8 @@ In WorldWeaver, SQLite is the source of truth for worlds and lore entries. The f
 Reindexing means rebuilding searchable chunks and vectors from saved source data.
 
 If the chunking strategy or embedding model changes, existing lore needs to be reindexed so search uses the new representation. WorldWeaver has a `/reindex` endpoint for this reason.
+
+This matters more now that WorldWeaver supports multiple embedding providers. A
+local hash vector and an Ollama vector are not meaningfully comparable. When you
+switch `EMBEDDING_PROVIDER` or `OLLAMA_EMBEDDING_MODEL`, reindex the world so
+the saved chunks and future questions use the same vector space.

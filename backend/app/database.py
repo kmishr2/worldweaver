@@ -11,6 +11,33 @@ def get_connection() -> sqlite3.Connection:
     return connection
 
 
+def _column_exists(
+    connection: sqlite3.Connection,
+    table_name: str,
+    column_name: str,
+) -> bool:
+    columns = connection.execute(f"PRAGMA table_info({table_name})").fetchall()
+    return any(column["name"] == column_name for column in columns)
+
+
+def _ensure_lore_chunk_metadata_columns(connection: sqlite3.Connection) -> None:
+    if not _column_exists(connection, "lore_chunks", "embedding_provider"):
+        connection.execute(
+            """
+            ALTER TABLE lore_chunks
+            ADD COLUMN embedding_provider TEXT NOT NULL DEFAULT 'local'
+            """
+        )
+
+    if not _column_exists(connection, "lore_chunks", "embedding_model"):
+        connection.execute(
+            """
+            ALTER TABLE lore_chunks
+            ADD COLUMN embedding_model TEXT NOT NULL DEFAULT 'local-hash-v1'
+            """
+        )
+
+
 def initialize_database() -> None:
     with get_connection() as connection:
         connection.executescript(
@@ -46,6 +73,8 @@ def initialize_database() -> None:
                 chunk_index INTEGER NOT NULL,
                 text TEXT NOT NULL,
                 embedding TEXT NOT NULL,
+                embedding_provider TEXT NOT NULL DEFAULT 'local',
+                embedding_model TEXT NOT NULL DEFAULT 'local-hash-v1',
                 token_count INTEGER NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (world_id) REFERENCES worlds (id) ON DELETE CASCADE,
@@ -54,3 +83,4 @@ def initialize_database() -> None:
             );
             """
         )
+        _ensure_lore_chunk_metadata_columns(connection)

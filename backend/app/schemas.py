@@ -93,5 +93,5 @@ class AskResponse(BaseModel):
     answer: str
     citations: list[Citation]
     retrieval_count: int
-    answer_source: Literal["local", "openai", "local_fallback"]
+    answer_source: Literal["local", "openai", "ollama", "local_fallback"]
     model: Optional[str] = None

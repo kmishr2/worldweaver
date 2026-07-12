@@ -3,6 +3,7 @@ import sqlite3
 from typing import Optional
 
 from app.database import get_connection
+from app.embeddings import create_embedding
 from app.schemas import (
     LoreEntry,
     LoreEntryCreate,
@@ -13,7 +14,6 @@ from app.schemas import (
 from app.text_processing import (
     chunk_text,
     cosine_similarity,
-    create_local_embedding,
     tokenize,
 )
 
@@ -70,19 +70,30 @@ def _store_chunks_for_lore_entry(
 
     for chunk_index, chunk in enumerate(chunks):
         embedding_input = f"{title}\n{entry_type}\n{chunk}"
-        embedding = create_local_embedding(embedding_input)
+        embedding = create_embedding(embedding_input)
         connection.execute(
             """
             INSERT INTO lore_chunks
-                (world_id, lore_entry_id, chunk_index, text, embedding, token_count)
-            VALUES (?, ?, ?, ?, ?, ?)
+                (
+                    world_id,
+                    lore_entry_id,
+                    chunk_index,
+                    text,
+                    embedding,
+                    embedding_provider,
+                    embedding_model,
+                    token_count
+                )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 world_id,
                 lore_entry_id,
                 chunk_index,
                 chunk,
-                json.dumps(embedding),
+                json.dumps(embedding.vector),
+                embedding.provider,
+                embedding.model,
                 len(tokenize(chunk)),
             ),
         )
@@ -224,7 +235,7 @@ def search_lore_chunks(
     if not get_world(world_id):
         return None
 
-    query_embedding = create_local_embedding(query)
+    query_embedding = create_embedding(query)
 
     with get_connection() as connection:
         rows = connection.execute(
@@ -235,19 +246,23 @@ def search_lore_chunks(
                 lore_chunks.chunk_index,
                 lore_chunks.text,
                 lore_chunks.embedding,
+                lore_chunks.embedding_provider,
+                lore_chunks.embedding_model,
                 lore_entries.title AS lore_entry_title,
                 lore_entries.type AS lore_entry_type
             FROM lore_chunks
             JOIN lore_entries ON lore_entries.id = lore_chunks.lore_entry_id
             WHERE lore_chunks.world_id = ?
+                AND lore_chunks.embedding_provider = ?
+                AND lore_chunks.embedding_model = ?
             """,
-            (world_id,),
+            (world_id, query_embedding.provider, query_embedding.model),
         ).fetchall()
 
     results: list[SearchResult] = []
     for row in rows:
         chunk_embedding = json.loads(row["embedding"])
-        score = cosine_similarity(query_embedding, chunk_embedding)
+        score = cosine_similarity(query_embedding.vector, chunk_embedding)
         if score <= 0:
             continue
 

@@ -16,7 +16,7 @@ npm-debug.log*
 *.sqlite3
 .env
 .env.local
+backend/api.http
 
 # OS/editor
 .DS_Store
-
