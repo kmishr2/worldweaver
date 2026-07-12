@@ -114,8 +114,11 @@ The backend currently supports:
 - `GET /worlds/{world_id}/lore-entries`
 - `POST /worlds/{world_id}/reindex`
 - `POST /worlds/{world_id}/search`
+- `POST /worlds/{world_id}/ask`
 
 The lore endpoints create the source-of-truth data that later AI features will retrieve from. Search uses local deterministic embeddings for now, so the retrieval pipeline can be tested before adding an external AI provider.
+
+The ask endpoint is the first RAG-shaped workflow. It retrieves relevant chunks and returns a conservative answer with citations. It does not call an LLM yet.
 
 The frontend currently provides a basic workspace for creating worlds and lore entries against those endpoints.
 

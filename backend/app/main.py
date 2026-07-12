@@ -4,6 +4,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.answering import answer_question
 from app.database import initialize_database
 from app.repositories import (
     create_lore_entry,
@@ -15,6 +16,8 @@ from app.repositories import (
     search_lore_chunks,
 )
 from app.schemas import (
+    AskRequest,
+    AskResponse,
     LoreEntry,
     LoreEntryCreate,
     ReindexSummary,
@@ -113,3 +116,18 @@ def search_world_endpoint(
     if results is None:
         raise HTTPException(status_code=404, detail="World not found")
     return results
+
+
+@app.post("/worlds/{world_id}/ask", response_model=AskResponse)
+def ask_world_endpoint(
+    world_id: int,
+    payload: AskRequest,
+) -> AskResponse:
+    response = answer_question(
+        world_id=world_id,
+        question=payload.question,
+        limit=payload.limit,
+    )
+    if response is None:
+        raise HTTPException(status_code=404, detail="World not found")
+    return response

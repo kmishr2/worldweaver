@@ -72,3 +72,24 @@ class SearchResult(BaseModel):
 class ReindexSummary(BaseModel):
     world_id: int
     chunk_count: int
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+class Citation(BaseModel):
+    chunk_id: int
+    lore_entry_id: int
+    lore_entry_title: str
+    lore_entry_type: LoreEntryType
+    text: str
+    score: float
+
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    citations: list[Citation]
+    retrieval_count: int

@@ -117,6 +117,8 @@ In WorldWeaver:
 
 RAG is important because it grounds the LLM in the user's saved world instead of relying only on the model's general knowledge.
 
+WorldWeaver currently has a RAG-shaped endpoint, but not full LLM generation yet. The `/ask` endpoint retrieves relevant chunks and returns a simple grounded answer with citations. In the next AI milestone, an LLM can use those retrieved chunks to produce a more natural answer.
+
 ## Citation
 
 A citation links an AI answer back to the source lore used to produce it.
