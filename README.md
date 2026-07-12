@@ -84,6 +84,21 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+Optional OpenAI-backed answers:
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Set `OPENAI_API_KEY` in `.env`, then run the API:
+
+```bash
+.venv/bin/uvicorn app.main:app --log-level debug
+```
+
+If `OPENAI_API_KEY` is not set, `/ask` still works using the local fallback answer formatter.
+
 The backend starts with a simple health endpoint:
 
 ```bash
@@ -118,7 +133,7 @@ The backend currently supports:
 
 The lore endpoints create the source-of-truth data that later AI features will retrieve from. Search uses local deterministic embeddings for now, so the retrieval pipeline can be tested before adding an external AI provider.
 
-The ask endpoint is the first RAG-shaped workflow. It retrieves relevant chunks and returns a conservative answer with citations. It does not call an LLM yet.
+The ask endpoint is the first RAG workflow. It retrieves relevant chunks and returns citations. If `OPENAI_API_KEY` is set, it calls OpenAI's Responses API to generate the answer from retrieved lore. If not, it falls back to a local formatter.
 
 The frontend currently provides a basic workspace for creating worlds and lore entries against those endpoints.
 

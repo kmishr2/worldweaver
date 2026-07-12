@@ -117,7 +117,13 @@ In WorldWeaver:
 
 RAG is important because it grounds the LLM in the user's saved world instead of relying only on the model's general knowledge.
 
-WorldWeaver currently has a RAG-shaped endpoint, but not full LLM generation yet. The `/ask` endpoint retrieves relevant chunks and returns a simple grounded answer with citations. In the next AI milestone, an LLM can use those retrieved chunks to produce a more natural answer.
+WorldWeaver now has a basic RAG endpoint. The `/ask` endpoint retrieves relevant chunks and returns citations. If `OPENAI_API_KEY` is configured, an LLM uses those chunks to produce the answer. If not, the app uses a local fallback formatter.
+
+## Fallback
+
+A fallback is the backup path used when the preferred path is unavailable.
+
+In WorldWeaver, OpenAI-backed answers are the preferred path when an API key is configured. The local formatter is the fallback. This keeps development cheap and reliable while still allowing real LLM behavior when credentials are present.
 
 ## Citation
 

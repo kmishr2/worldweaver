@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app.llm import GeneratedAnswer
 from app.main import app
 
 
@@ -30,7 +31,9 @@ def _create_world_with_lore(client: TestClient) -> int:
     return world_id
 
 
-def test_ask_returns_grounded_answer_with_citations() -> None:
+def test_ask_returns_local_fallback_answer_with_citations(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
     with TestClient(app) as client:
         world_id = _create_world_with_lore(client)
         response = client.post(
@@ -42,6 +45,8 @@ def test_ask_returns_grounded_answer_with_citations() -> None:
     body = response.json()
     assert "Mira Valen" in body["answer"]
     assert body["retrieval_count"] == 1
+    assert body["answer_source"] == "local_fallback"
+    assert body["model"] is None
     assert body["citations"][0]["lore_entry_title"] == "Mira Valen"
 
 
@@ -66,6 +71,7 @@ def test_ask_handles_no_relevant_lore() -> None:
     body = response.json()
     assert body["citations"] == []
     assert body["retrieval_count"] == 0
+    assert body["answer_source"] == "local"
     assert "could not find relevant saved lore" in body["answer"]
 
 
@@ -79,3 +85,30 @@ def test_ask_requires_existing_world() -> None:
     assert response.status_code == 404
     assert response.json()["detail"] == "World not found"
 
+
+def test_ask_uses_llm_answer_when_available(monkeypatch) -> None:
+    def fake_generate_openai_answer(question, citations):
+        assert question == "Who is heir to the moon throne?"
+        assert citations[0].lore_entry_title == "Mira Valen"
+        return GeneratedAnswer(
+            text="Mira Valen is the heir to the Moon Throne.",
+            model="test-model",
+        )
+
+    monkeypatch.setattr(
+        "app.answering.generate_openai_answer",
+        fake_generate_openai_answer,
+    )
+
+    with TestClient(app) as client:
+        world_id = _create_world_with_lore(client)
+        response = client.post(
+            f"/worlds/{world_id}/ask",
+            json={"question": "Who is heir to the moon throne?", "limit": 3},
+        )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == "Mira Valen is the heir to the Moon Throne."
+    assert body["answer_source"] == "openai"
+    assert body["model"] == "test-model"

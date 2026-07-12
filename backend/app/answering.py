@@ -1,5 +1,6 @@
 from typing import Optional
 
+from app.llm import generate_openai_answer
 from app.repositories import search_lore_chunks
 from app.schemas import AskResponse, Citation
 
@@ -35,6 +36,18 @@ def answer_question(
             answer="I could not find relevant saved lore for that question.",
             citations=[],
             retrieval_count=0,
+            answer_source="local",
+        )
+
+    generated_answer = generate_openai_answer(question=question, citations=citations)
+    if generated_answer:
+        return AskResponse(
+            question=question,
+            answer=generated_answer.text,
+            citations=citations,
+            retrieval_count=len(citations),
+            answer_source="openai",
+            model=generated_answer.model,
         )
 
     top_citation = citations[0]
@@ -54,5 +67,5 @@ def answer_question(
         answer=answer,
         citations=citations,
         retrieval_count=len(citations),
+        answer_source="local_fallback",
     )
-

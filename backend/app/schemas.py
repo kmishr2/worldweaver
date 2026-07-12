@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -93,3 +93,5 @@ class AskResponse(BaseModel):
     answer: str
     citations: list[Citation]
     retrieval_count: int
+    answer_source: Literal["local", "openai", "local_fallback"]
+    model: Optional[str] = None
