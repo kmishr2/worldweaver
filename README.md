@@ -68,6 +68,12 @@ npm install
 npm run dev
 ```
 
+The frontend calls the backend at `http://127.0.0.1:8000` by default. To use a different backend URL, set:
+
+```bash
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
 Install backend dependencies:
 
 ```bash
@@ -108,6 +114,8 @@ The backend currently supports:
 - `GET /worlds/{world_id}/lore-entries`
 
 These endpoints are intentionally non-AI. They create the source-of-truth data that later AI features will retrieve from.
+
+The frontend currently provides a basic workspace for creating worlds and lore entries against those endpoints.
 
 ## Resume Pitch
 
