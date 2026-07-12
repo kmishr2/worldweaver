@@ -43,3 +43,32 @@ class LoreEntry(LoreEntryCreate):
     created_at: str
     updated_at: str
 
+
+class LoreChunk(BaseModel):
+    id: int
+    world_id: int
+    lore_entry_id: int
+    chunk_index: int
+    text: str
+    token_count: int
+    created_at: str
+
+
+class SearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+class SearchResult(BaseModel):
+    chunk_id: int
+    lore_entry_id: int
+    lore_entry_title: str
+    lore_entry_type: LoreEntryType
+    chunk_index: int
+    text: str
+    score: float
+
+
+class ReindexSummary(BaseModel):
+    world_id: int
+    chunk_count: int

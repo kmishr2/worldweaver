@@ -38,5 +38,19 @@ def initialize_database() -> None:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (world_id) REFERENCES worlds (id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS lore_chunks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                world_id INTEGER NOT NULL,
+                lore_entry_id INTEGER NOT NULL,
+                chunk_index INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                embedding TEXT NOT NULL,
+                token_count INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (world_id) REFERENCES worlds (id) ON DELETE CASCADE,
+                FOREIGN KEY (lore_entry_id) REFERENCES lore_entries (id) ON DELETE CASCADE,
+                UNIQUE (lore_entry_id, chunk_index)
+            );
             """
         )

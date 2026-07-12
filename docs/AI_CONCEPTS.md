@@ -89,11 +89,15 @@ The app embeds that question, searches the vector database, and may retrieve a l
 
 This is different from keyword search. Keyword search matches words. Vector search matches meaning.
 
+In the current WorldWeaver version, SQLite is acting as a temporary local vector store. We store vectors as JSON text in the `lore_chunks` table. This is fine for learning and small demos. A dedicated vector database like Qdrant or Chroma becomes useful when the library grows or when we want more production-like search features.
+
 ## Semantic Search
 
 Semantic search means searching by meaning instead of exact text.
 
 In WorldWeaver, semantic search helps retrieve relevant lore even when the user phrases a question differently from the saved entry.
+
+The current local embedding is a stepping stone. It mostly understands word overlap, not deep meaning. The important part is that the code now has the same shape as a real semantic search system.
 
 ## RAG
 
@@ -196,3 +200,9 @@ This is not an AI concept, but it is essential for AI apps. RAG can only retriev
 A source of truth is the main place where trusted data lives.
 
 In WorldWeaver, SQLite is the source of truth for worlds and lore entries. The future vector database will not replace SQLite. It will store searchable representations of the lore, while SQLite keeps the actual canonical text.
+
+## Reindexing
+
+Reindexing means rebuilding searchable chunks and vectors from saved source data.
+
+If the chunking strategy or embedding model changes, existing lore needs to be reindexed so search uses the new representation. WorldWeaver has a `/reindex` endpoint for this reason.

@@ -11,8 +11,18 @@ from app.repositories import (
     get_world,
     list_lore_entries,
     list_worlds,
+    reindex_world_lore,
+    search_lore_chunks,
 )
-from app.schemas import LoreEntry, LoreEntryCreate, World, WorldCreate
+from app.schemas import (
+    LoreEntry,
+    LoreEntryCreate,
+    ReindexSummary,
+    SearchRequest,
+    SearchResult,
+    World,
+    WorldCreate,
+)
 
 
 @asynccontextmanager
@@ -80,3 +90,26 @@ def list_lore_entries_endpoint(world_id: int) -> list[LoreEntry]:
     if lore_entries is None:
         raise HTTPException(status_code=404, detail="World not found")
     return lore_entries
+
+
+@app.post("/worlds/{world_id}/reindex", response_model=ReindexSummary)
+def reindex_world_endpoint(world_id: int) -> ReindexSummary:
+    chunk_count = reindex_world_lore(world_id)
+    if chunk_count is None:
+        raise HTTPException(status_code=404, detail="World not found")
+    return ReindexSummary(world_id=world_id, chunk_count=chunk_count)
+
+
+@app.post("/worlds/{world_id}/search", response_model=list[SearchResult])
+def search_world_endpoint(
+    world_id: int,
+    payload: SearchRequest,
+) -> list[SearchResult]:
+    results = search_lore_chunks(
+        world_id=world_id,
+        query=payload.query,
+        limit=payload.limit,
+    )
+    if results is None:
+        raise HTTPException(status_code=404, detail="World not found")
+    return results

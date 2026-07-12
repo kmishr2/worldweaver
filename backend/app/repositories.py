@@ -1,8 +1,21 @@
+import json
 import sqlite3
 from typing import Optional
 
 from app.database import get_connection
-from app.schemas import LoreEntry, LoreEntryCreate, World, WorldCreate
+from app.schemas import (
+    LoreEntry,
+    LoreEntryCreate,
+    SearchResult,
+    World,
+    WorldCreate,
+)
+from app.text_processing import (
+    chunk_text,
+    cosine_similarity,
+    create_local_embedding,
+    tokenize,
+)
 
 
 def _split_tags(tags: str) -> list[str]:
@@ -38,6 +51,43 @@ def _lore_entry_from_row(row: sqlite3.Row) -> LoreEntry:
         created_at=row["created_at"],
         updated_at=row["updated_at"],
     )
+
+
+def _store_chunks_for_lore_entry(
+    connection: sqlite3.Connection,
+    lore_entry_id: int,
+    world_id: int,
+    title: str,
+    entry_type: str,
+    body: str,
+) -> int:
+    chunks = chunk_text(body)
+
+    connection.execute(
+        "DELETE FROM lore_chunks WHERE lore_entry_id = ?",
+        (lore_entry_id,),
+    )
+
+    for chunk_index, chunk in enumerate(chunks):
+        embedding_input = f"{title}\n{entry_type}\n{chunk}"
+        embedding = create_local_embedding(embedding_input)
+        connection.execute(
+            """
+            INSERT INTO lore_chunks
+                (world_id, lore_entry_id, chunk_index, text, embedding, token_count)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                world_id,
+                lore_entry_id,
+                chunk_index,
+                chunk,
+                json.dumps(embedding),
+                len(tokenize(chunk)),
+            ),
+        )
+
+    return len(chunks)
 
 
 def create_world(payload: WorldCreate) -> World:
@@ -104,6 +154,14 @@ def create_lore_entry(
             "SELECT * FROM lore_entries WHERE id = ?",
             (cursor.lastrowid,),
         ).fetchone()
+        _store_chunks_for_lore_entry(
+            connection=connection,
+            lore_entry_id=row["id"],
+            world_id=row["world_id"],
+            title=row["title"],
+            entry_type=row["type"],
+            body=row["body"],
+        )
 
     return _lore_entry_from_row(row)
 
@@ -123,3 +181,86 @@ def list_lore_entries(world_id: int) -> Optional[list[LoreEntry]]:
         ).fetchall()
 
     return [_lore_entry_from_row(row) for row in rows]
+
+
+def reindex_world_lore(world_id: int) -> Optional[int]:
+    if not get_world(world_id):
+        return None
+
+    chunk_count = 0
+    with get_connection() as connection:
+        entries = connection.execute(
+            """
+            SELECT * FROM lore_entries
+            WHERE world_id = ?
+            ORDER BY id ASC
+            """,
+            (world_id,),
+        ).fetchall()
+
+        connection.execute(
+            "DELETE FROM lore_chunks WHERE world_id = ?",
+            (world_id,),
+        )
+
+        for entry in entries:
+            chunk_count += _store_chunks_for_lore_entry(
+                connection=connection,
+                lore_entry_id=entry["id"],
+                world_id=entry["world_id"],
+                title=entry["title"],
+                entry_type=entry["type"],
+                body=entry["body"],
+            )
+
+    return chunk_count
+
+
+def search_lore_chunks(
+    world_id: int,
+    query: str,
+    limit: int,
+) -> Optional[list[SearchResult]]:
+    if not get_world(world_id):
+        return None
+
+    query_embedding = create_local_embedding(query)
+
+    with get_connection() as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                lore_chunks.id AS chunk_id,
+                lore_chunks.lore_entry_id,
+                lore_chunks.chunk_index,
+                lore_chunks.text,
+                lore_chunks.embedding,
+                lore_entries.title AS lore_entry_title,
+                lore_entries.type AS lore_entry_type
+            FROM lore_chunks
+            JOIN lore_entries ON lore_entries.id = lore_chunks.lore_entry_id
+            WHERE lore_chunks.world_id = ?
+            """,
+            (world_id,),
+        ).fetchall()
+
+    results: list[SearchResult] = []
+    for row in rows:
+        chunk_embedding = json.loads(row["embedding"])
+        score = cosine_similarity(query_embedding, chunk_embedding)
+        if score <= 0:
+            continue
+
+        results.append(
+            SearchResult(
+                chunk_id=row["chunk_id"],
+                lore_entry_id=row["lore_entry_id"],
+                lore_entry_title=row["lore_entry_title"],
+                lore_entry_type=row["lore_entry_type"],
+                chunk_index=row["chunk_index"],
+                text=row["text"],
+                score=round(score, 6),
+            )
+        )
+
+    return sorted(results, key=lambda result: result.score, reverse=True)[:limit]

@@ -49,15 +49,15 @@ The vector store contains embeddings for lore chunks and possibly extracted enti
 1. User creates or edits a lore entry.
 2. Backend stores the raw lore entry in SQLite.
 3. Backend chunks the text.
-4. Backend creates embeddings for each chunk.
-5. Backend stores chunk vectors in the vector store.
+4. Backend creates local embeddings for each chunk.
+5. Backend stores chunk vectors in SQLite as a temporary local vector store.
 6. Optional later step: AI extracts structured entities and relationships.
 
 ### Asking A Question
 
 1. User asks a question about a world.
 2. Backend embeds the question.
-3. Vector store retrieves relevant lore chunks.
+3. Local vector search retrieves relevant lore chunks.
 4. Backend sends the question and retrieved context to the LLM.
 5. LLM answers with citations.
 6. Backend returns answer, citations, and retrieval metadata.
@@ -110,7 +110,7 @@ The vector store contains embeddings for lore chunks and possibly extracted enti
 - chunk_index
 - text
 - token_count
-- vector_id
+- embedding
 - created_at
 
 ### Entity
@@ -180,5 +180,21 @@ No AI was added in this milestone. This keeps the foundation easy to debug.
 - `app/database.py`: SQLite connection and table creation.
 - `app/schemas.py`: Pydantic request and response models.
 - `app/repositories.py`: database operations for worlds and lore entries.
+- `app/text_processing.py`: chunking, local embeddings, and vector similarity.
 
 This separation matters because AI workflows will later call the same repository functions when they need saved lore.
+
+## Current Retrieval Approach
+
+WorldWeaver currently uses a simple local embedding implementation. It hashes tokens into a fixed-size vector and compares vectors with cosine similarity.
+
+This is not as semantically powerful as a real embedding model. It is intentionally simple so the project can teach the retrieval pipeline first:
+
+1. chunk source text
+2. embed each chunk
+3. store vectors
+4. embed the query
+5. compare vectors
+6. return the most relevant chunks
+
+Later, `create_local_embedding` can be replaced with an external embedding model while keeping the rest of the search flow mostly intact.

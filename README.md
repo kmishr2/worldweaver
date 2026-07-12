@@ -112,8 +112,10 @@ The backend currently supports:
 - `GET /worlds/{world_id}`
 - `POST /worlds/{world_id}/lore-entries`
 - `GET /worlds/{world_id}/lore-entries`
+- `POST /worlds/{world_id}/reindex`
+- `POST /worlds/{world_id}/search`
 
-These endpoints are intentionally non-AI. They create the source-of-truth data that later AI features will retrieve from.
+The lore endpoints create the source-of-truth data that later AI features will retrieve from. Search uses local deterministic embeddings for now, so the retrieval pipeline can be tested before adding an external AI provider.
 
 The frontend currently provides a basic workspace for creating worlds and lore entries against those endpoints.
 
